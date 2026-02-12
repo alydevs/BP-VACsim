@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+    body {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: url(https://s3.aly.pet/closetlever.jpg), #2c3e50;
+  background-size: 0px 0px;
+}
+
+.container {
+  display: flex;
+  gap: 20px;
+}
+
+.circle-button {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: none;
+  background-color: grey;
+  cursor: pointer;
+}
+
+.circle-button:hover {
+  opacity: 0.8;
+}
+</style>
+</head>
+<body>
+<div class="container" id="buttonContainer"></div>
+<div class="container" id="exampleContainer"></div>
+</body>
+<script>
+// tests()
+/*
+    [p]ress any button above to activate blue (under a line of lights all colored green)
+    press a blue indicator next to a red indicator to activate purple
+    five purple indicators are needed to activate the sixth.
+    The white indicator is only available when all indicators are turned purple first.
+    The correct sequence is: off, blue, green, white, red, purple
+    If 5 out of the 6 indicators lights are all the same color, pressing the 6th indicator will always sync it up to the other 5.
+    If all 6 lights are green, pressing any of them will result in the appearance of a Blue indicator.
+    If all 6 lights are purple, pressing any of them will result in the appearance of a White indicator.
+    Pressing a blue indicator will turn it off, and flip both its neighbors to blue (unless one of those neighbors is red)
+*/
+
+function buttonLogic(button) {
+  if (is(button, off)) {
+    make(button, green);
+    return;
+  }
+  if (is(button, green)) {
+    if (allEqual(buttonStates))
+      make(button, blue);
+    else if (adjacent(button, blue))
+      make(button, red);
+    else
+      make(button, off);
+    return;
+  }
+  if (is(button, blue)) {
+    adjacent(button, purple, blue);
+    adjacent(button, green, blue);
+    adjacent(button, off, blue);
+    adjacent(button, red, purple);
+    make(button, off);
+  }
+  if (is(button, purple)) {
+    if (allEqual(buttonStates))
+      make(button, white);
+    else
+      make(button, blue);
+  }
+  if (is(button, red)) {
+    if (count(purple) == 5)
+      make(button, purple);
+    else
+      make(button, off);
+  }
+  if (is(button, white)) {
+    if (count(purple) != 5)
+      make(button, blue)
+    else
+      make(button, white)
+  }
+}
+
+testCases = [
+  ["bbgwrp", 0, "obgwrp"],
+  ["wppppo", 0, "bppppo"],
+  ["wppppr", 5, "wppppo"],
+  ["wppppp", 0, "wppppp"],
+  ["wbpppp", 0, "bbpppp"],
+  ["oooooo", 0, "gooooo"],
+  ["gooooo", 1, "ggoooo"],
+  ["ggoooo", 2, "gggooo"],
+  ["gggooo", 3, "ggggoo"],
+  ["ggggoo", 4, "gggggo"],
+  ["gggggo", 5, "gggggg"],
+  ["gggggg", 4, "ggggbg"],
+  ["ggggbg", 5, "ggggbr"],
+  ["ggggbr", 4, "gggbop"],
+  ["gggbop", 4, "gggbgp"],
+  ["gggbgp", 4, "gggbrp"],
+  ["gggbrp", 3, "ggbopp"],
+  ["ggbopp", 3, "ggbgpp"],
+  ["ggbgpp", 3, "ggbrpp"],
+  ["ggbrpp", 2, "gboppp"],
+  ["gboppp", 2, "gbgppp"],
+  ["gbgppp", 2, "gbrppp"],
+  ["gbrppp", 1, "bopppp"],
+  ["bopppp", 1, "bgpppp"],
+  ["bgpppp", 1, "brpppp"],
+  ["brpppp", 0, "oppppp"],
+  ["oppppp", 0, "gppppp"],
+  ["gppppp", 0, "rppppp"],
+  ["rppppp", 0, "pppppp"],
+  ["pppppp", 3, "pppwpp"],
+  ["pppwpp", 5, "pppwpb"],
+  ["pppwpb", 4, "pppwbb"],
+  ["pppwbb", 5, "pppwbo"],
+  ["pppwbo", 5, "pppwbg"],
+  ["pppwbg", 5, "pppwbr"],
+  ["pppwbr", 4, "pppwop"],
+  ["pppwop", 4, "pppwgp"],
+  ["pppwgp", 4, "pppwrp"],
+  ["pppwrp", 2, "ppbwrp"],
+  ["ppbwrp", 2, "pbowrp"],
+  ["pbowrp", 2, "pbgwrp"],
+  ["pbgwrp", 0, "bbgwrp"]
+]
+
+const off = 'grey', blue = 'blue', green = 'green', white = 'white', red = 'red', purple = 'purple';
+const seq = [off, blue, green, white, red, purple];
+const allEqual = arr => arr.every( v => v === arr[0] )
+let buttonStates = new Array(6).fill(off);
+
+function is(button, state) {
+  if (button != undefined)
+    return buttonStates[button] == state;
+  return false;
+}
+
+function make(button, state) {
+  buttonStates[button] = state;
+}
+
+function matches(a, b) {
+  for (var i = 0; i < a.length; ++i) {
+    if (a[i] !== b[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function adjacent(button, before, after) {
+  a = false;
+  b = false;
+  if (button > 0 && is(button-1,before))
+    if (after !== undefined)
+      make(button-1, after);
+    a = true;
+  if (button < 5 && is(button+1,before))
+    if (after !== undefined)
+      make(button+1, after);
+    b = true;
+  return a || b;
+}
+
+function count(state) {
+  return buttonStates.filter(x => x === state).length;
+}
+
+function strToArray(input) {
+  out = Array(input.length);
+  for (let i = 0; i < input.length; i++) {
+    if (input[i] == 'o')
+      out[i] = off;
+    if (input[i] == 'b')
+      out[i] = blue;
+    if (input[i] == 'g')
+      out[i] = green;
+    if (input[i] == 'w')
+      out[i] = white;
+    if (input[i] == 'r')
+      out[i] = red;
+    if (input[i] == 'p')
+      out[i] = purple;
+  }
+  return out;
+}
+
+function arrayToStr(input) {
+  out = "";
+  for (let i = 0; i < input.length; i++) {
+    if (input[i] == off)
+      out += "o";
+    if (input[i] == blue)
+      out += "b";
+    if (input[i] == green)
+      out += "g";
+    if (input[i] == white)
+      out += "w";
+    if (input[i] == red)
+      out += "r";
+    if (input[i] == purple)
+      out += "p";
+  }
+  return out;
+}
+
+function test(a, button, expected) {
+  buttonStates = strToArray(a);
+  before = Array.from(buttonStates);
+  buttonLogic(button);
+  updateUI();
+  passed = matches(buttonStates, strToArray(expected));
+  if (!passed)
+    console.log(`${arrayToStr(before)}, ${button}, ${arrayToStr(buttonStates)} => ${passed}`);
+  return passed;
+}
+
+function tests() {
+  tot = 0
+  buttonStates = strToArray("oooooo");
+  for (let i = 0; i < testCases.length; i++) {
+    if (test(testCases[i][0], testCases[i][1], testCases[i][2]))
+      tot += 1
+  }
+  console.log(`${tot}/${testCases.length}`);
+  buttonStates = strToArray("oooooo");
+  updateUI();
+}
+
+function updateUI() {
+  buttonStates.forEach((state, b) => {
+    b = document.getElementById(`btn-${b}`);
+    b.style.backgroundColor = state;
+  });
+}
+
+function setall(arr) {
+  buttonStates = arr;
+  updateUI();
+}
+
+function success() {
+  if (!matches(buttonStates, seq)) return;
+  const overlay = document.createElement('div');
+  overlay.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #2c3e50;
+    z-index: -1;
+    pointer-events: none;
+  `;
+  document.body.appendChild(overlay);
+
+  document.body.style.backgroundSize = 'cover';
+  document.body.style.backgroundPosition = 'center';
+  document.body.style.backgroundAttachment = 'fixed';
+
+  overlay.animate(
+    [
+      { transform: 'translateY(0%)' },
+      { transform: 'translateY(-100%)' }
+    ],
+    {
+      duration: 3000,
+      easing: 'ease-in-out',
+      fill: 'forwards'
+    }
+  ).onfinish = () => overlay.remove();
+}
+
+const container = document.getElementById('buttonContainer');
+for (let i = 0; i < 6; i++) {
+  b = document.createElement('button');
+  b.id = `btn-${i}`;
+  b.className = 'circle-button';
+  b.onclick = () => {buttonLogic(i);updateUI();success();}
+  container.appendChild(b);
+}
+//const example = document.getElementById('exampleContainer');
+//for (let i = 0; i < 6; i++) {
+//  b = document.createElement('button');
+//  b.id = `example-${i}`;
+//  b.className = 'circle-button';
+//  b.style.backgroundColor = seq[i];
+//  container.appendChild(b);
+//}
+tests();
+</script>
+</html>
